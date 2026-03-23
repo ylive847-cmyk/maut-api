@@ -13,35 +13,34 @@ async function connectDB() {
 }
 
 exports.handler = async (event) => {
+
+  // ✅ CORS FIX
+  if (event.httpMethod === "OPTIONS") {
+    return {
+      statusCode: 200,
+      headers: {
+        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Headers": "Content-Type",
+        "Access-Control-Allow-Methods": "GET, OPTIONS"
+      },
+      body: ""
+    };
+  }
+
   try {
     const collection = await connectDB();
 
-    const params = event.queryStringParameters || {};
-    const search = params.search || "";
-    const type = params.type || "";
-    const limit = parseInt(params.limit) || 50;
-
-    let query = {};
-
-    // 🔍 Search by name (case-insensitive)
-    if (search) {
-      query.name = { $regex: search, $options: "i" };
-    }
-
-    // 🎯 Filter by service type
-    if (type) {
-      query.service = type;
-    }
-
-    // 📦 Fetch data
     const apps = await collection
-      .find(query, { projection: { _id: 0 } })
+      .find({}, { projection: { _id: 0 } })
       .sort({ time: -1 })
-      .limit(limit)
       .toArray();
 
     return {
       statusCode: 200,
+      headers: {
+        "Access-Control-Allow-Origin": "*",
+        "Content-Type": "application/json"
+      },
       body: JSON.stringify({
         status: "success",
         total: apps.length,
@@ -52,6 +51,9 @@ exports.handler = async (event) => {
   } catch (error) {
     return {
       statusCode: 500,
+      headers: {
+        "Access-Control-Allow-Origin": "*"
+      },
       body: JSON.stringify({
         status: "error",
         message: error.message
